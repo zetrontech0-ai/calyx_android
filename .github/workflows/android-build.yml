@@ -37,6 +37,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK 35
         run: |
@@ -50,4 +52,3 @@ jobs:
         with:
           name: CALYX-debug-APK
           path: app/build/outputs/apk/debug/*.apk
-          
