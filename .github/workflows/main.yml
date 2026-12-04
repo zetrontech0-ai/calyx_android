@@ -10,23 +10,59 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Extract project ZIP
+      - name: Verify project ZIP
+        run: |
+          if [ ! -f CALYX_Android_Project.zip ]; then
+            echo "CALYX ZIP file not found!"
+            exit 1
+          fi
+
+      - name: Extract project
         run: |
           mkdir -p /tmp/calyx
           unzip -o CALYX_Android_Project.zip -d /tmp/calyx
-          cp -R /tmp/calyx/calyx_android/. .
 
-      - name: Commit extracted files
+          echo "Extracted files:"
+          find /tmp/calyx -type f
+
+      - name: Copy Android source files
+        run: |
+          SOURCE="/tmp/calyx/calyx_android"
+
+          if [ ! -d "$SOURCE" ]; then
+            echo "Expected calyx_android folder not found!"
+            exit 1
+          fi
+
+          cp -R "$SOURCE"/. .
+
+      - name: Verify Gradle project
+        run: |
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+
+          echo "CALYX project files verified."
+
+      - name: Commit extracted project
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add -A
-git reset -- .github/workflows/android-build.yml
+          git reset -- .github/workflows/android-build.yml
+
           if ! git diff --cached --quiet; then
-            git commit -m "Extract CALYX Android project"
-            git push
+            git commit -m "Add CALYX Android project source"
+            git push origin HEAD:main
+          else
+            echo "No changes to commit."
           fi
